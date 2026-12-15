@@ -79,7 +79,6 @@ contract MyCollectible is ERC721 {
     }
 }
 ```
-
 To keep your system secure, use the installed code as-is rather than copying or modifying it. Only the contracts and functions you use are deployed.
 
 ## Learn More
