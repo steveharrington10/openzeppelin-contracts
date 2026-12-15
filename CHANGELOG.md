@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased (QuantumCoin)
+
+ * `EnumerableSet`, `EnumerableMap`: store addresses through `uint256` instead of `uint160`, which truncated 32-byte QuantumCoin addresses. This also fixes `AccessControl` role members and `ERC721` owners.
+ * `Create2.computeAddress`: return the full 32-byte CREATE2 address.
+ * `Clones`: use a 32-byte EIP-1167 variant (`PUSH32` master address, 0x43-byte init code, 0x39-byte runtime).
+ * Removed `BeaconProxy`, `UpgradeableBeacon` and `IBeacon` (beacon proxies are not used on QuantumCoin).
+ * Removed `ECDSA`, `EIP712`, `ERC20Permit`, `IERC20Permit` (no `ecrecover` on QuantumCoin), the GSN recipients and `IRelayHub`/`IRelayRecipient`, `GSN/Context.sol` (use `utils/Context.sol`), and `ERC777`/`ERC777PresetFixedSupply` (no ERC1820 registry).
+ * Replaced the buidler/truffle test suite with `node:test` tests that run against a QuantumCoin devnet.
+ * Security fixes backported from upstream (regression tests in `test/security-fixes.test.js`):
+   * `TimelockController`: check that an operation is ready before executing its calls (GHSA-fg47-3c2x-m2wr, critical; upstream 3.4.2-solc-0.7). An executor could otherwise run an unscheduled batch that sets the delay to 0 and schedules itself.
+   * `ERC165Checker`: copy at most 32 bytes of return data from `supportsInterface` queries (GHSA-7grf-83vw-6f5x; upstream 4.7.2).
+   * `TransparentUpgradeableProxy`: admin functions are dispatched in `_fallback` instead of being external functions, so non-admin calls with a clashing selector are always delegated (GHSA-mx2q-35m2-x2rh; upstream 4.8.3). **Breaking:** `admin()`, `implementation()`, `changeAdmin`, `upgradeTo` and `upgradeToAndCall` are no longer in the `TransparentUpgradeableProxy` ABI; call them through the new `ITransparentUpgradeableProxy` interface. `ProxyAdmin` functions now take `ITransparentUpgradeableProxy` instead of `TransparentUpgradeableProxy` (same ABI encoding; source callers need a cast). Admin calls other than `upgradeToAndCall` now revert if they send value.
+   * `Initializable`: nested `initializer` calls are only allowed during construction, and the new `onlyInitializing` modifier is for parent initializers (GHSA-9c22-pwxw-p6hx; upstream 4.4.1). **Breaking:** parent initializers called from a child initializer must switch from `initializer` to `onlyInitializing`.
+ * `Initializable`: added `_disableInitializers()` (backport of upstream 4.6, without the versioning and `Initialized` event) so implementation contracts and `Clones` masters can lock themselves in their constructor.
+ * `Clones`, `TransparentUpgradeableProxy`: documented that masters are not checked for code and that proxies derived from `TransparentUpgradeableProxy` must not declare external functions.
+
 ## 3.4.1-solc-0.7 (2021-03-03)
 
  * `ERC721`: made `_approve` an internal function (was private).

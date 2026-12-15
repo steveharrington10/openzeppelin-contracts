@@ -18,5 +18,3 @@ TIP: Intermediate and advanced users can use these as starting points when writi
 {{ERC1155PresetMinterPauser}}
 
 {{ERC20PresetFixedSupply}}
-
-{{ERC777PresetFixedSupply}}

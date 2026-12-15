@@ -17,7 +17,7 @@ Here's what our GLD token might look like.
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.7.0;
 
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@quantumcoin/openzeppelin/token/ERC20/ERC20.sol";
 
 contract GLDToken is ERC20 {
     constructor(uint256 initialSupply) ERC20("Gold", "GLD") {

@@ -90,7 +90,7 @@ Any exception or additions specific to our project are documented below.
 * Interface names should have a capital I prefix.
 
     ```
-    interface IERC777 {
+    interface IERC721 {
     ```
 
 

@@ -1,33 +1,28 @@
 {
-  "name": "@openzeppelin/contracts",
-  "description": "Secure Smart Contract library for Solidity",
+  "name": "@quantumcoin/openzeppelin",
+  "description": "OpenZeppelin Contracts 3.4 ported to the QuantumCoin blockchain (32-byte addresses, post-quantum signatures)",
   "version": "3.4.1-solc-0.7-2",
   "files": [
     "**/*.sol",
-    "/build/contracts/*.json",
     "!/mocks",
     "!/examples"
   ],
-  "scripts": {
-    "prepare": "bash ../scripts/prepare-contracts-package.sh",
-    "prepare-docs": "cd ..; npm run prepare-docs"
-  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/OpenZeppelin/openzeppelin-contracts.git"
+    "url": "git+https://github.com/blakehartin/openzeppelin-contracts.git"
   },
   "keywords": [
     "solidity",
-    "ethereum",
+    "quantumcoin",
     "smart",
     "contracts",
     "security",
-    "zeppelin"
+    "openzeppelin"
   ],
-  "author": "OpenZeppelin Community <maintainers@openzeppelin.org>",
+  "author": "QuantumCoin contributors (fork of OpenZeppelin Contracts by OpenZeppelin)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/issues"
+    "url": "https://github.com/blakehartin/openzeppelin-contracts/issues"
   },
-  "homepage": "https://openzeppelin.com/contracts/"
+  "homepage": "https://github.com/blakehartin/openzeppelin-contracts#readme"
 }

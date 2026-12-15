@@ -1,35 +1,78 @@
-# <img src="logo.svg" alt="OpenZeppelin" height="40px">
-
-[![Docs](https://img.shields.io/badge/docs-%F0%9F%93%84-blue)](https://docs.openzeppelin.com/contracts)
-[![NPM Package](https://img.shields.io/npm/v/@openzeppelin/contracts.svg)](https://www.npmjs.org/package/@openzeppelin/contracts)
-[![Coverage Status](https://codecov.io/gh/OpenZeppelin/openzeppelin-contracts/graph/badge.svg)](https://codecov.io/gh/OpenZeppelin/openzeppelin-contracts)
+# QuantumCoin OpenZeppelin Contracts (`@quantumcoin/openzeppelin`)
 
 **A library for secure smart contract development.** Build on a solid foundation of community-vetted code.
+
+## QuantumCoin port
+
+This is OpenZeppelin Contracts 3.4.1 (Solidity 0.7) adapted for the QuantumCoin blockchain and its
+Solidity compiler ([`@quantumcoin/solc`](https://www.npmjs.com/package/@quantumcoin/solc)). QuantumCoin
+differs from Ethereum in ways that affect these contracts:
+
+* **Addresses are 32 bytes.** Every place that narrowed an address to `uint160` silently dropped the
+  upper 12 bytes. `EnumerableSet.AddressSet`, `EnumerableMap.UintToAddressMap` (and so `AccessControl`
+  members and `ERC721` owners) and `Create2.computeAddress` now convert through `uint256`.
+* **CREATE2 addresses** are the full 32-byte `keccak256(0xff ++ deployer ++ salt ++ keccak256(initCode))`.
+* **`Clones` (EIP-1167)** pushes the 32-byte master address with `PUSH32` instead of `PUSH20`. The
+  init code is 0x43 bytes and the runtime code 0x39 bytes; see `contracts/proxy/Clones.sol`.
+* **32-byte hex literals** are read as address literals by the compiler, so `bytes32` constants such as
+  the EIP-1967 storage slots are written as `bytes32(<checksummed literal>)`.
+* **No `ecrecover` and no ECDSA signatures.** QuantumCoin uses post-quantum signatures, so `ECDSA`,
+  `EIP712`, `ERC20Permit`/`IERC20Permit` (the whole `drafts` folder) and the GSN recipients
+  (`GSNRecipient*`, `IRelayHub`, `IRelayRecipient`, which depend on ECDSA-signed relays and a 20-byte
+  `msg.data` suffix) are removed.
+* **No ERC1820 registry.** The canonical registry is deployed with a keyless ECDSA transaction, which
+  is impossible on QuantumCoin, so `ERC777` and `ERC777PresetFixedSupply` are removed.
+  `ERC1820Implementer` is kept.
+* **No beacon proxies.** `BeaconProxy`, `UpgradeableBeacon` and `IBeacon` are removed; use
+  `TransparentUpgradeableProxy` with `ProxyAdmin`, or `Clones`.
+
+* **Upstream security fixes backported**: `TimelockController` (GHSA-fg47-3c2x-m2wr, critical),
+  `ERC165Checker` (GHSA-7grf-83vw-6f5x), `TransparentUpgradeableProxy` (GHSA-mx2q-35m2-x2rh; call admin functions
+  through `ITransparentUpgradeableProxy`) and `Initializable` (GHSA-9c22-pwxw-p6hx; parent initializers must use the
+  new `onlyInitializing` modifier). See the CHANGELOG.
+
+### Building and testing
+
+```console
+$ npm install
+$ npm run compile   # compiles every contract with @quantumcoin/solc into build/
+$ npm test          # compiles, starts a local QuantumCoin devnet if needed, runs test/*.test.js
+```
+
+The tests use Node's built-in test runner and the [`quantumcoin`](https://www.npmjs.com/package/quantumcoin)
+SDK against a live devnet (`scripts/devnet.js` downloads and starts one; see the environment
+variables at the top of that file). Devnet time cannot be advanced, so time-based tests
+(`TokenTimelock`, `TimelockController`) wait for real blocks.
+
+Each test file funds a fresh wallet of its own from the devnet's funded account and uses it for every
+transaction, so other tools using the funded account at the same time do not cause nonce conflicts.
+Set `QC_USE_FUNDED_ACCOUNT=1` to send directly from the funded account instead.
+
+## Upstream overview
 
  * Implementations of standards like [ERC20](https://docs.openzeppelin.com/contracts/erc20) and [ERC721](https://docs.openzeppelin.com/contracts/erc721).
  * Flexible [role-based permissioning](https://docs.openzeppelin.com/contracts/access-control) scheme.
  * Reusable [Solidity components](https://docs.openzeppelin.com/contracts/utilities) to build custom contracts and complex decentralized systems.
- * First-class integration with the [Gas Station Network](https://docs.openzeppelin.com/contracts/gsn) for systems with no gas fees!
- * [Audited](https://github.com/OpenZeppelin/openzeppelin-contracts/tree/master/audit) by leading security firms (_last full audit on v2.0.0_).
+ * Upstream OpenZeppelin Contracts were audited up to v2.0.0. **This QuantumCoin port has not been independently audited.**
 
 ## Overview
 
 ### Installation
 
 ```console
-$ npm install @openzeppelin/contracts
+$ npm install @quantumcoin/openzeppelin
 ```
 
-OpenZeppelin Contracts features a [stable API](https://docs.openzeppelin.com/contracts/releases-stability#api-stability), which means your contracts won't break unexpectedly when upgrading to a newer minor version.
+The package is published from the `contracts/` folder, so import paths start directly at the module folder.
 
 ### Usage
 
-Once installed, you can use the contracts in the library by importing them:
+Compile with [`@quantumcoin/solc`](https://www.npmjs.com/package/@quantumcoin/solc) (Solidity 0.7.6):
 
 ```solidity
 pragma solidity ^0.7.0;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@quantumcoin/openzeppelin/token/ERC721/ERC721.sol";
 
 contract MyCollectible is ERC721 {
     constructor() ERC721("MyCollectible", "MCO") {
@@ -37,18 +80,15 @@ contract MyCollectible is ERC721 {
 }
 ```
 
-_If you're new to smart contract development, head to [Developing Smart Contracts](https://docs.openzeppelin.com/learn/developing-smart-contracts) to learn about creating a new project and compiling your contracts._
-
-To keep your system secure, you should **always** use the installed code as-is, and neither copy-paste it from online sources, nor modify it yourself. The library is designed so that only the contracts and functions you use are deployed, so you don't need to worry about it needlessly increasing gas costs.
+To keep your system secure, use the installed code as-is rather than copying or modifying it. Only the contracts and functions you use are deployed.
 
 ## Learn More
 
-The guides in the [docs site](https://docs.openzeppelin.com/contracts) will teach about different concepts, and how to use the related contracts that OpenZeppelin Contracts provides:
+The upstream guides in the [OpenZeppelin docs site](https://docs.openzeppelin.com/contracts) (written for Ethereum; apply the QuantumCoin differences above) will teach about different concepts, and how to use the related contracts that OpenZeppelin Contracts provides:
 
 * [Access Control](https://docs.openzeppelin.com/contracts/access-control): decide who can perform each of the actions on your system.
 * [Tokens](https://docs.openzeppelin.com/contracts/tokens): create tradeable assets or collectives, and distribute them via [Crowdsales](https://docs.openzeppelin.com/contracts/crowdsales).
-* [Gas Station Network](https://docs.openzeppelin.com/contracts/gsn): let your users interact with your contracts without having to pay for gas themselves.
-* [Utilities](https://docs.openzeppelin.com/contracts/utilities): generic useful tools, including non-overflowing math, signature verification, and trustless paying systems.
+* [Utilities](https://docs.openzeppelin.com/contracts/utilities): generic useful tools, including non-overflowing math and trustless paying systems. (Signature verification is not available on QuantumCoin; see above.)
 
 The [full API](https://docs.openzeppelin.com/contracts/api/token/ERC20) is also thoroughly documented, and serves as a great reference when developing your smart contract application. You can also ask for help or follow Contracts's development in the [community forum](https://forum.openzeppelin.com).
 
@@ -60,18 +100,14 @@ Finally, you may want to take a look at the [guides on our blog](https://blog.op
 
 ## Security
 
-This project is maintained by [OpenZeppelin](https://openzeppelin.com), and developed following our high standards for code quality and security. OpenZeppelin is meant to provide tested and community-audited code, but please use common sense when doing anything that deals with real money! We take no responsibility for your implementation decisions and any security problems you might experience.
+This port is maintained independently of [OpenZeppelin](https://openzeppelin.com). OpenZeppelin's audits apply to upstream code only; the QuantumCoin changes (32-byte addresses, `Clones`, the backported security fixes, removed modules) **have not been independently audited**. Use common sense when deploying contracts that hold real value. We take no responsibility for your implementation decisions or any security problems you might experience.
 
-The core development principles and strategies that OpenZeppelin is based on include: security in depth, simple and modular code, clarity-driven naming conventions, comprehensive unit testing, pre-and-post-condition sanity checks, code consistency, and regular audits.
-
-The latest audit was done on October 2018 on version 2.0.0.
-
-Please report any security issues you find to security@openzeppelin.org.
+Report security issues privately through [GitHub security advisories](https://github.com/blakehartin/openzeppelin-contracts/security/advisories/new) for this repository. Do not report QuantumCoin port issues to OpenZeppelin.
 
 ## Contribute
 
-OpenZeppelin exists thanks to its contributors. There are many ways you can participate and help build high quality software. Check out the [contribution guide](CONTRIBUTING.md)!
+See the [contribution guide](CONTRIBUTING.md).
 
 ## License
 
-OpenZeppelin is released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE), as upstream OpenZeppelin Contracts.

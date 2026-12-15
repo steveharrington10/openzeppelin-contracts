@@ -16,8 +16,8 @@ Here's what a contract for tokenized items might look like:
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.7.0;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import "@openzeppelin/contracts/utils/Counters.sol";
+import "@quantumcoin/openzeppelin/token/ERC721/ERC721.sol";
+import "@quantumcoin/openzeppelin/utils/Counters.sol";
 
 contract GameItem is ERC721 {
     using Counters for Counters.Counter;

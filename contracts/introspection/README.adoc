@@ -12,7 +12,9 @@ There are two main ways to approach this.
 * Locally, where a contract implements `IERC165` and declares an interface, and a second one queries it directly via `ERC165Checker`.
 * Globally, where a global and unique registry (`IERC1820Registry`) is used to register implementers of a certain interface (`IERC1820Implementer`). It is then the registry that is queried, which allows for more complex setups, like contracts implementing interfaces for externally-owned accounts.
 
-Note that, in all cases, accounts simply _declare_ their interfaces, but they are not required to actually implement them. This mechanism can therefore be used to both prevent errors and allow for complex interactions (see `ERC777`), but it must not be relied on for security.
+NOTE: There is no ERC1820 registry deployed on QuantumCoin (the upstream registry address is a 20-byte Ethereum address). `IERC1820Registry` is kept only as an interface; `ERC1820Implementer` works only with a registry you deploy yourself.
+
+Note that, in all cases, accounts simply _declare_ their interfaces, but they are not required to actually implement them. This mechanism can therefore be used to both prevent errors and allow for complex interactions, but it must not be relied on for security.
 
 == Local
 

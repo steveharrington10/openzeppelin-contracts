@@ -16,6 +16,17 @@ import "../utils/Address.sol";
  *
  * CAUTION: When used with inheritance, manual care must be taken to not invoke a parent initializer twice, or to ensure
  * that all initializers are idempotent. This is not verified automatically as constructors are by Solidity.
+ * Parent initializers that are called from a child's initializer must use {onlyInitializing}, not {initializer}.
+ *
+ * CAUTION: Do not leave an implementation contract (or a {Clones} master) uninitialized: anyone could call its
+ * initializer and take control of it. Call {_disableInitializers} in the implementation's constructor:
+ *
+ * [.hljs-theme-light.nopadding]
+ * ```
+ * constructor() {
+ *     _disableInitializers();
+ * }
+ * ```
  */
 abstract contract Initializable {
 
@@ -31,9 +42,16 @@ abstract contract Initializable {
 
     /**
      * @dev Modifier to protect an initializer function from being invoked twice.
+     *
+     * Backport of the 4.4.1 fix for GHSA-9c22-pwxw-p6hx: nested `initializer` calls are only allowed while the
+     * contract is being constructed. Outside of a constructor an initializer that makes an external call could
+     * otherwise be reentered. Use {onlyInitializing} for parent initializers called from a child initializer.
      */
     modifier initializer() {
-        require(_initializing || _isConstructor() || !_initialized, "Initializable: contract is already initialized");
+        // If the contract is initializing we ignore whether _initialized is set in order to support multiple
+        // inheritance patterns, but we only do this in the context of a constructor, because in other contexts the
+        // contract may have been reentered.
+        require(_initializing ? _isConstructor() : !_initialized, "Initializable: contract is already initialized");
 
         bool isTopLevelCall = !_initializing;
         if (isTopLevelCall) {
@@ -46,6 +64,28 @@ abstract contract Initializable {
         if (isTopLevelCall) {
             _initializing = false;
         }
+    }
+
+    /**
+     * @dev Modifier to protect an initialization function so that it can only be invoked by functions with the
+     * {initializer} modifier, directly or indirectly.
+     */
+    modifier onlyInitializing() {
+        require(_initializing, "Initializable: contract is not initializing");
+        _;
+    }
+
+    /**
+     * @dev Locks the contract, preventing any future initialization. Calling this in the constructor of an
+     * implementation contract (or a {Clones} master) prevents anyone from initializing it directly, while proxies and
+     * clones, which have their own storage, can still be initialized. Backport of the upstream 4.6 function, adapted
+     * to the 3.4 storage layout (no {Initialized} event, no versioning).
+     *
+     * Cannot be called while the contract is initializing.
+     */
+    function _disableInitializers() internal virtual {
+        require(!_initializing, "Initializable: contract is initializing");
+        _initialized = true;
     }
 
     /// @dev Returns true if and only if the function is running in the constructor

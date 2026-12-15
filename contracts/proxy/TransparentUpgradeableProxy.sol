@@ -5,6 +5,24 @@ pragma solidity ^0.7.0;
 import "./UpgradeableProxy.sol";
 
 /**
+ * @dev Interface for {TransparentUpgradeableProxy}. In order to implement transparency, {TransparentUpgradeableProxy}
+ * does not implement this interface directly, and some of its functions are implemented by an internal dispatch
+ * mechanism. The compiler is unaware that these functions are implemented by {TransparentUpgradeableProxy} and will not
+ * include them in the ABI so this interface must be used to interact with it.
+ */
+interface ITransparentUpgradeableProxy {
+    function admin() external returns (address);
+
+    function implementation() external returns (address);
+
+    function changeAdmin(address newAdmin) external;
+
+    function upgradeTo(address newImplementation) external;
+
+    function upgradeToAndCall(address newImplementation, bytes calldata data) external payable;
+}
+
+/**
  * @dev This contract implements a proxy that is upgradeable by an admin.
  *
  * To avoid https://medium.com/nomic-labs-blog/malicious-backdoors-in-ethereum-proxies-62629adf3357[proxy selector
@@ -24,6 +42,12 @@ import "./UpgradeableProxy.sol";
  *
  * Our recommendation is for the dedicated account to be an instance of the {ProxyAdmin} contract. If set up this way,
  * you should think of the `ProxyAdmin` instance as the real administrative interface of your proxy.
+ *
+ * NOTE: The real interface of this proxy is that defined in `ITransparentUpgradeableProxy`. This contract does not
+ * inherit from that interface, and instead the admin functions are implicitly implemented using a custom dispatch
+ * mechanism in `_fallback`. Consequently, the compiler will not produce an ABI for this contract. This is necessary to
+ * fully implement transparency without decoding reverts caused by selector clashes between the proxy and the
+ * implementation (backport of the 4.8.3 fix for GHSA-mx2q-35m2-x2rh).
  */
 contract TransparentUpgradeableProxy is UpgradeableProxy {
     /**
@@ -49,6 +73,13 @@ contract TransparentUpgradeableProxy is UpgradeableProxy {
 
     /**
      * @dev Modifier used internally that will delegate the call to the implementation unless the sender is the admin.
+     *
+     * CAUTION: This modifier is deprecated, as it could cause issues if the modified function has arguments, and the
+     * implementation provides a function with the same selector.
+     *
+     * WARNING: Contracts deriving from this proxy must not declare any external or public function, with or without
+     * this modifier. Such a function becomes part of the proxy's ABI and shadows any implementation function with the
+     * same selector for every caller (see GHSA-mx2q-35m2-x2rh). Kept only for source compatibility.
      */
     modifier ifAdmin() {
         if (msg.sender == _admin()) {
@@ -59,63 +90,84 @@ contract TransparentUpgradeableProxy is UpgradeableProxy {
     }
 
     /**
-     * @dev Returns the current admin.
+     * @dev If caller is the admin process the call internally, otherwise transparently fallback to the proxy behavior.
      *
-     * NOTE: Only the admin can call this function. See {ProxyAdmin-getProxyAdmin}.
+     * Admin functions (see {ITransparentUpgradeableProxy}):
      *
-     * TIP: To get this value clients can read directly from the storage slot shown below (specified by EIP1967) using the
-     * https://eth.wiki/json-rpc/API#eth_getstorageat[`eth_getStorageAt`] RPC call.
-     * `0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103`
+     * - `admin()`: returns the current admin. See {ProxyAdmin-getProxyAdmin}. Clients can also read the EIP1967 slot
+     *   `0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103` with `eth_getStorageAt`.
+     * - `implementation()`: returns the current implementation. See {ProxyAdmin-getProxyImplementation}. Clients can
+     *   also read the EIP1967 slot `0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc`.
+     * - `changeAdmin(address)`: changes the admin of the proxy. Emits an {AdminChanged} event.
+     * - `upgradeTo(address)`: upgrades the implementation of the proxy.
+     * - `upgradeToAndCall(address,bytes)`: upgrades the implementation and then delegates `data` to it, which is useful
+     *   to initialize new storage variables in the proxied contract.
      */
-    function admin() external ifAdmin returns (address admin_) {
-        admin_ = _admin();
+    function _fallback() internal virtual override {
+        if (msg.sender == _admin()) {
+            bytes memory ret;
+            bytes4 selector = msg.sig;
+            if (selector == ITransparentUpgradeableProxy.upgradeTo.selector) {
+                ret = _dispatchUpgradeTo();
+            } else if (selector == ITransparentUpgradeableProxy.upgradeToAndCall.selector) {
+                ret = _dispatchUpgradeToAndCall();
+            } else if (selector == ITransparentUpgradeableProxy.changeAdmin.selector) {
+                ret = _dispatchChangeAdmin();
+            } else if (selector == ITransparentUpgradeableProxy.admin.selector) {
+                ret = _dispatchAdmin();
+            } else if (selector == ITransparentUpgradeableProxy.implementation.selector) {
+                ret = _dispatchImplementation();
+            } else {
+                revert("TransparentUpgradeableProxy: admin cannot fallback to proxy target");
+            }
+            // solhint-disable-next-line no-inline-assembly
+            assembly {
+                return(add(ret, 0x20), mload(ret))
+            }
+        } else {
+            super._fallback();
+        }
     }
 
-    /**
-     * @dev Returns the current implementation.
-     *
-     * NOTE: Only the admin can call this function. See {ProxyAdmin-getProxyImplementation}.
-     *
-     * TIP: To get this value clients can read directly from the storage slot shown below (specified by EIP1967) using the
-     * https://eth.wiki/json-rpc/API#eth_getstorageat[`eth_getStorageAt`] RPC call.
-     * `0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc`
-     */
-    function implementation() external ifAdmin returns (address implementation_) {
-        implementation_ = _implementation();
+    function _dispatchAdmin() private returns (bytes memory) {
+        _requireZeroValue();
+        return abi.encode(_admin());
     }
 
-    /**
-     * @dev Changes the admin of the proxy.
-     *
-     * Emits an {AdminChanged} event.
-     *
-     * NOTE: Only the admin can call this function. See {ProxyAdmin-changeProxyAdmin}.
-     */
-    function changeAdmin(address newAdmin) external virtual ifAdmin {
+    function _dispatchImplementation() private returns (bytes memory) {
+        _requireZeroValue();
+        return abi.encode(_implementation());
+    }
+
+    function _dispatchChangeAdmin() private returns (bytes memory) {
+        _requireZeroValue();
+        address newAdmin = abi.decode(msg.data[4:], (address));
         require(newAdmin != address(0), "TransparentUpgradeableProxy: new admin is the zero address");
         emit AdminChanged(_admin(), newAdmin);
         _setAdmin(newAdmin);
+        return "";
     }
 
-    /**
-     * @dev Upgrade the implementation of the proxy.
-     *
-     * NOTE: Only the admin can call this function. See {ProxyAdmin-upgrade}.
-     */
-    function upgradeTo(address newImplementation) external virtual ifAdmin {
+    function _dispatchUpgradeTo() private returns (bytes memory) {
+        _requireZeroValue();
+        address newImplementation = abi.decode(msg.data[4:], (address));
         _upgradeTo(newImplementation);
+        return "";
     }
 
-    /**
-     * @dev Upgrade the implementation of the proxy, and then call a function from the new implementation as specified
-     * by `data`, which should be an encoded function call. This is useful to initialize new storage variables in the
-     * proxied contract.
-     *
-     * NOTE: Only the admin can call this function. See {ProxyAdmin-upgradeAndCall}.
-     */
-    function upgradeToAndCall(address newImplementation, bytes calldata data) external payable virtual ifAdmin {
+    function _dispatchUpgradeToAndCall() private returns (bytes memory) {
+        (address newImplementation, bytes memory data) = abi.decode(msg.data[4:], (address, bytes));
         _upgradeTo(newImplementation);
         Address.functionDelegateCall(newImplementation, data);
+        return "";
+    }
+
+    /**
+     * @dev To keep this contract fully transparent, the admin functions cannot be marked payable, so value is checked
+     * here instead. `upgradeToAndCall` is the only one that accepts value.
+     */
+    function _requireZeroValue() private {
+        require(msg.value == 0);
     }
 
     /**

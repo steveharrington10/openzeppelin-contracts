@@ -5,12 +5,8 @@ NOTE: This document is better viewed at https://docs.openzeppelin.com/contracts/
 
 This collection of libraries provides simple and safe ways to use different cryptographic primitives.
 
-The following related EIPs are in draft status and can be found in the drafts directory.
-
-- {EIP712}
+NOTE: QuantumCoin uses post-quantum signatures and has no `ecrecover` precompile, so the upstream `ECDSA`, `EIP712` and `ERC20Permit` contracts have been removed.
 
 == Libraries
-
-{{ECDSA}}
 
 {{MerkleProof}}

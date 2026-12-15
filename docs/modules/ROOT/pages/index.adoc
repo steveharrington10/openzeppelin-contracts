@@ -5,7 +5,6 @@
  * Implementations of standards like xref:erc20.adoc[ERC20] and xref:erc721.adoc[ERC721].
  * Flexible xref:access-control.adoc[role-based permissioning] scheme.
  * Reusable xref:utilities.adoc[Solidity components] to build custom contracts and complex decentralized systems.
- * First-class integration with the xref:gsn.adoc[Gas Station Network] for systems with no gas fees!
  * https://github.com/OpenZeppelin/openzeppelin-contracts/tree/master/audit[Audited] by leading security firms (_last full audit on v2.0.0_).
 
 == Overview
@@ -14,7 +13,7 @@
 === Installation
 
 ```console
-$ npm install @openzeppelin/contracts
+$ npm install @quantumcoin/openzeppelin
 ```
 
 OpenZeppelin Contracts features a xref:releases-stability.adoc#api-stability[stable API], which means your contracts won't break unexpectedly when upgrading to a newer minor version.
@@ -30,7 +29,7 @@ Once installed, you can use the contracts in the library by importing them:
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.7.0;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@quantumcoin/openzeppelin/token/ERC721/ERC721.sol";
 
 contract MyNFT is ERC721 {
     constructor() ERC721("MyNFT", "MNFT") {
@@ -49,7 +48,6 @@ The guides in the sidebar will teach about different concepts, and how to use th
 
 * xref:access-control.adoc[Access Control]: decide who can perform each of the actions on your system.
 * xref:tokens.adoc[Tokens]: create tradable assets or collectibles, like the well known xref:erc20.adoc[ERC20] and xref:erc721.adoc[ERC721] standards.
-* xref:gsn.adoc[Gas Station Network]: let your users interact with your contracts without having to pay for gas themselves.
 * xref:utilities.adoc[Utilities]: generic useful tools, including non-overflowing math, signature verification, and trustless paying systems.
 
 The xref:api:token/ERC20.adoc[full API] is also thoroughly documented, and serves as a great reference when developing your smart contract application. You can also ask for help or follow Contracts' development in the https://forum.openzeppelin.com[community forum].
